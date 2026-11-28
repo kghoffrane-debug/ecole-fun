@@ -30,14 +30,14 @@
       <div th:if="${s.id == null}" class="card" style="margin:0">
         <h2 style="margin-top:0">👩‍💼 Directeur de l'école</h2>
         <p class="muted">Ce compte permettra à l'école de créer ses propres enseignants, parents et élèves.</p>
-        <label>Nom complet
+        <label>Nom complet du directeur
           <input type="text" name="directorName" required>
         </label>
-        <label>Identifiant (unique dans toute la base)
+        <label>Identifiant du directeur (unique dans toute la base)
           <input type="text" name="directorUsername" required>
         </label>
-        <label>Mot de passe (6 caractères min.)
-          <input type="password" name="directorPassword" minlength="6" autocomplete="new-password" required>
+        <label>Mot de passe provisoire du directeur (8 caractères min.)
+          <input type="password" name="directorPassword" minlength="8" autocomplete="new-password" required>
         </label>
       </div>
 

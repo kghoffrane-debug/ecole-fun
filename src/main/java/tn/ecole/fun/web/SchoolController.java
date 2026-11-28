@@ -48,9 +48,16 @@ public class SchoolController {
     public String list(Model m) {
         List<School> all = schools.findByDeletedFalseOrderByNameAsc();
         Map<Long, Long> counts = new HashMap<>();
-        all.forEach(s -> counts.put(s.getId(), students.countBySchoolAndDeletedFalse(s)));
+        Map<Long, String> directorUsernames = new HashMap<>();
+        all.forEach(s -> {
+            counts.put(s.getId(), students.countBySchoolAndDeletedFalse(s));
+            users.findBySchoolAndRoleAndDeletedFalseOrderByFullNameAsc(s, Role.ADMIN).stream()
+                    .findFirst()
+                    .ifPresent(director -> directorUsernames.put(s.getId(), director.getUsername()));
+        });
         m.addAttribute("schools", all);
         m.addAttribute("counts", counts);
+        m.addAttribute("directorUsernames", directorUsernames);
         return "schools/list";
     }
 
@@ -90,8 +97,8 @@ public class SchoolController {
         School s;
         if (id == null) {
             if (directorName == null || directorName.isBlank() || directorUsername == null || directorUsername.isBlank()
-                    || directorPassword == null || directorPassword.length() < 6) {
-                ra.addFlashAttribute("err", "Directeur : nom, identifiant et mot de passe (6 caractères min.) obligatoires.");
+                    || directorPassword == null || directorPassword.length() < 8) {
+                ra.addFlashAttribute("err", "Le directeur doit avoir un nom complet, un identifiant et un mot de passe provisoire d'au moins 8 caractères.");
                 return back;
             }
             if (users.existsByUsername(directorUsername.trim())) {

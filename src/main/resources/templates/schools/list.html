@@ -17,10 +17,11 @@
   <p><a class="btn sun" th:href="@{/schools/new}">➕ Créer une école</a></p>
 
   <table>
-    <thead><tr><th>École</th><th>Statut</th><th>Offre</th><th>Fin d'abonnement</th><th>Élèves</th><th></th></tr></thead>
+    <thead><tr><th>École</th><th>Directeur</th><th>Statut</th><th>Offre</th><th>Fin d'abonnement</th><th>Élèves</th><th></th></tr></thead>
     <tbody>
     <tr th:each="s : ${schools}">
       <td><b th:text="${s.name}">École</b></td>
+      <td th:text="${directorUsernames[s.id] != null} ? ${directorUsernames[s.id]} : '—'">—</td>
       <td>
         <span th:class="${s.blocked} ? 'pill-due' : 'pill-ok'"
               th:text="${s.status == 'ACTIVE'} ? 'Active ✅' : (${s.status == 'TRIAL'} ? 'Essai 🧪' : 'Suspendue ⛔')">Active</span>
@@ -43,7 +44,7 @@
         </div>
       </td>
     </tr>
-    <tr th:if="${#lists.isEmpty(schools)}"><td colspan="6" class="muted">Aucune école pour le moment.</td></tr>
+    <tr th:if="${#lists.isEmpty(schools)}"><td colspan="7" class="muted">Aucune école pour le moment.</td></tr>
     </tbody>
   </table>
 </main>
