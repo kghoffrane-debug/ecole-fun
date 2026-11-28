@@ -119,12 +119,19 @@ public class DataLoader implements CommandLineRunner {
         };
         String[] avatars = {"🦊", "🐼", "🐯", "🐰", "🐙", "🦁"};
         List<Student> schoolStudents = new ArrayList<>();
+        int extraParentNumber = 2;
         for (int i = 0; i < firstNames.length; i++) {
             SchoolClass assignedClass = classForStudent(schoolClasses, i);
             String firstName = firstNames[i];
             String lastName = lastNames[i];
             if (i == 0) lastName = firstStudentLastName;
-            AppUser studentParent = i < 5 ? parent : null;
+            AppUser studentParent;
+            if (belongsToPrimaryFamily(prefix, firstName, lastName)) {
+                studentParent = parent;
+            } else {
+                studentParent = user(school, prefix + "-parent" + extraParentNumber++, demoPassword,
+                        "Parent de " + firstName + " " + lastName, Role.PARENT);
+            }
             Student seededStudent = student(
                     school, firstName, lastName, avatars[i % avatars.length],
                     LocalDate.of(2017 + i % 5, 1 + i % 12, 1 + i % 27),
@@ -153,6 +160,12 @@ public class DataLoader implements CommandLineRunner {
         assessment(school, ce1, schoolSubjects.get(0), teacher, assessmentTitle,
                 AssessmentType.CONTROLE, LocalDate.now().plusDays(3));
         seedPayments(schoolStudents, accountant);
+    }
+
+    private boolean belongsToPrimaryFamily(String prefix, String firstName, String lastName) {
+        return ("palmiers".equals(prefix) && "Gharbi".equals(lastName)
+                && ("Yassine".equals(firstName) || "Lina".equals(firstName)))
+                || ("oliviers".equals(prefix) && "Sarra".equals(firstName) && "Bouzid".equals(lastName));
     }
 
     private SchoolClass classForStudent(List<SchoolClass> classes, int index) {

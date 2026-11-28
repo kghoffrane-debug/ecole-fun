@@ -37,7 +37,7 @@ class DemoSeedEnabledTest {
     @Autowired private PasswordEncoder passwordEncoder;
 
     @Test
-    void demoCreatesTwoRichlySeededSchoolsWithFivePrefixedAccountsEach() {
+    void demoCreatesTwoRichlySeededSchoolsWithFamilySpecificParentAccounts() {
         List<School> seededSchools = schools.findByDeletedFalseOrderByNameAsc();
         assertThat(seededSchools).hasSize(2);
         assertSchoolData(seededSchools, DataLoader.SCHOOL_A, "palmiers");
@@ -55,11 +55,13 @@ class DemoSeedEnabledTest {
                 .findFirst().orElseThrow();
 
         List<AppUser> schoolUsers = users.findBySchoolAndDeletedFalseOrderByFullNameAsc(school);
-        assertThat(schoolUsers).hasSize(5);
-        assertThat(schoolUsers).extracting(AppUser::getUsername).containsExactlyInAnyOrder(
+        assertThat(schoolUsers).hasSize(prefix.equals("palmiers") ? 21 : 22);
+        assertThat(schoolUsers).extracting(AppUser::getUsername).contains(
                 prefix + "-directeur", prefix + "-prof", prefix + "-compta",
                 prefix + "-parent", prefix + "-eleve");
         assertThat(schoolUsers.stream().filter(user -> user.getRole() == Role.ADMIN)).hasSize(1);
+        assertThat(schoolUsers.stream().filter(user -> user.getRole() == Role.PARENT))
+                .hasSize(prefix.equals("palmiers") ? 17 : 18);
         assertThat(schoolUsers.stream()
                 .filter(user -> (prefix + "-directeur").equals(user.getUsername()))
                 .findFirst().orElseThrow().getFullName())
@@ -73,6 +75,7 @@ class DemoSeedEnabledTest {
         List<Student> schoolStudents =
                 students.findBySchoolAndDeletedFalseOrderByLastNameAscFirstNameAsc(school);
         assertThat(schoolStudents).hasSizeBetween(15, 20).hasSize(18);
+        assertParentLinksStayWithinSchoolAndFamily(school, prefix, schoolStudents);
         assertThat(subjects.findBySchoolAndDeletedFalseOrderByNameAsc(school)).hasSize(5);
 
         List<Grade> schoolGrades = grades.findBySchoolAndDeletedFalseOrderByIdDesc(school);
@@ -104,5 +107,34 @@ class DemoSeedEnabledTest {
 
         assertThat(schoolStudents).extracting(Student::getAnneeScolaire)
                 .contains("2025-2026", "2026-2027");
+    }
+
+    private void assertParentLinksStayWithinSchoolAndFamily(School school, String prefix,
+                                                             List<Student> schoolStudents) {
+        String primaryParentUsername = prefix + "-parent";
+        List<String> primaryChildren = schoolStudents.stream()
+                .filter(student -> student.getParent() != null
+                        && primaryParentUsername.equals(student.getParent().getUsername()))
+                .map(Student::getFullName)
+                .toList();
+        if ("palmiers".equals(prefix)) {
+            assertThat(primaryChildren).containsExactlyInAnyOrder("Yassine Gharbi", "Lina Gharbi");
+        } else {
+            assertThat(primaryChildren).containsExactly("Sarra Bouzid");
+        }
+
+        for (Student student : schoolStudents) {
+            AppUser parent = student.getParent();
+            assertThat(parent).isNotNull();
+            assertThat(parent.getRole()).isEqualTo(Role.PARENT);
+            assertThat(parent.getSchool().getId()).isEqualTo(school.getId());
+            if (!primaryParentUsername.equals(parent.getUsername())) {
+                assertThat(parent.getFullName()).isEqualTo("Parent de " + student.getFullName());
+                assertThat(schoolStudents.stream()
+                        .filter(child -> child.getParent() != null
+                                && parent.getId().equals(child.getParent().getId()))
+                        .count()).isEqualTo(1);
+            }
+        }
     }
 }

@@ -24,6 +24,8 @@ Le mode démo crée les écoles « Les Palmiers » et « Les Oliviers ». Pour L
 | Parent | `palmiers-parent` | `Demo2026!` |
 | Élève | `palmiers-eleve` | `Demo2026!` |
 
+`palmiers-parent` est lié uniquement à Yassine et Lina Gharbi, et `oliviers-parent` uniquement à Sarra Bouzid. Chaque autre élève possède son propre compte parent de démo, avec un identifiant séquentiel (`palmiers-parent2`, `palmiers-parent3`… ou `oliviers-parent2`, etc.) et le même mot de passe de démo.
+
 Les comptes de l'autre école utilisent le préfixe `oliviers-`. Le mot de passe commun des comptes démo peut être remplacé avec la variable d'environnement `APP_DEMO_PASSWORD`.
 
 Pour repartir de zéro : arrêter l'application et supprimer le dossier `data/`.
