@@ -114,16 +114,16 @@ class HomeworkAssessmentIsolationTest {
 
     @Test
     void openingAnotherSchoolsHomeworkReturnsNotFoundInBothDirections() throws Exception {
-        mockMvc.perform(get("/homework/{id}", homeworkB.getId()).with(user("palmiers-admin").roles("ADMIN")))
+        mockMvc.perform(get("/homework/{id}", homeworkB.getId()).with(user("palmiers-directeur").roles("ADMIN")))
                 .andExpect(status().isNotFound());
-        mockMvc.perform(get("/homework/{id}", homeworkA.getId()).with(user("oliviers-admin").roles("ADMIN")))
+        mockMvc.perform(get("/homework/{id}", homeworkA.getId()).with(user("oliviers-directeur").roles("ADMIN")))
                 .andExpect(status().isNotFound());
     }
 
     @Test
     void foreignSchoolIdInPostDoesNotChangeTheOwningSchoolInEitherDirection() throws Exception {
-        createWithForeignSchoolId("palmiers-admin", schoolA, schoolB, classA, subjectA, teacherA, "A-POST-school-spoof");
-        createWithForeignSchoolId("oliviers-admin", schoolB, schoolA, classB, subjectB, teacherB, "B-POST-school-spoof");
+        createWithForeignSchoolId("palmiers-directeur", schoolA, schoolB, classA, subjectA, teacherA, "A-POST-school-spoof");
+        createWithForeignSchoolId("oliviers-directeur", schoolB, schoolA, classB, subjectB, teacherB, "B-POST-school-spoof");
     }
 
     @Test

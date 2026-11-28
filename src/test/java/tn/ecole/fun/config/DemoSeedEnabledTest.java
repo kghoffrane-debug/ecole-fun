@@ -37,7 +37,7 @@ class DemoSeedEnabledTest {
     @Autowired private PasswordEncoder passwordEncoder;
 
     @Test
-    void demoCreatesTwoRichlySeededSchoolsWithSixPrefixedAccountsEach() {
+    void demoCreatesTwoRichlySeededSchoolsWithFivePrefixedAccountsEach() {
         List<School> seededSchools = schools.findByDeletedFalseOrderByNameAsc();
         assertThat(seededSchools).hasSize(2);
         assertSchoolData(seededSchools, DataLoader.SCHOOL_A, "palmiers");
@@ -55,11 +55,15 @@ class DemoSeedEnabledTest {
                 .findFirst().orElseThrow();
 
         List<AppUser> schoolUsers = users.findBySchoolAndDeletedFalseOrderByFullNameAsc(school);
-        assertThat(schoolUsers).hasSize(6);
+        assertThat(schoolUsers).hasSize(5);
         assertThat(schoolUsers).extracting(AppUser::getUsername).containsExactlyInAnyOrder(
-                prefix + "-admin", prefix + "-directeur", prefix + "-prof",
-                prefix + "-compta", prefix + "-parent", prefix + "-eleve");
-        assertThat(schoolUsers.stream().filter(user -> user.getRole() == Role.ADMIN)).hasSize(2);
+                prefix + "-directeur", prefix + "-prof", prefix + "-compta",
+                prefix + "-parent", prefix + "-eleve");
+        assertThat(schoolUsers.stream().filter(user -> user.getRole() == Role.ADMIN)).hasSize(1);
+        assertThat(schoolUsers.stream()
+                .filter(user -> (prefix + "-directeur").equals(user.getUsername()))
+                .findFirst().orElseThrow().getFullName())
+                .isEqualTo("Directeur - " + schoolName);
         assertThat(schoolUsers).allSatisfy(user ->
                 assertThat(passwordEncoder.matches("Demo2026!", user.getPassword())).isTrue());
 

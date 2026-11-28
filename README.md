@@ -18,7 +18,7 @@ Le mode démo crée les écoles « Les Palmiers » et « Les Oliviers ». Pour L
 | Rôle | Identifiant | Mot de passe |
 |---|---|---|
 | Super administrateur SaaS | `superadmin` | `super123` |
-| Administrateur / Directeur | `palmiers-admin` / `palmiers-directeur` | `Demo2026!` |
+| Directeur (administrateur de l’école) | `palmiers-directeur` | `Demo2026!` |
 | Enseignant | `palmiers-prof` | `Demo2026!` |
 | Comptable | `palmiers-compta` | `Demo2026!` |
 | Parent | `palmiers-parent` | `Demo2026!` |

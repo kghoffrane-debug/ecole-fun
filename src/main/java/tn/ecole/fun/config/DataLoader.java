@@ -88,7 +88,6 @@ public class DataLoader implements CommandLineRunner {
                                 String teacherName, String parentName, String accountantName,
                                 String firstStudentName, String firstStudentLastName,
                                 String homeworkTitle, String assessmentTitle) {
-        user(school, prefix + "-admin", demoPassword, "Administrateur - " + school.getName(), Role.ADMIN);
         user(school, prefix + "-directeur", demoPassword, "Directeur - " + school.getName(), Role.ADMIN);
         AppUser teacher = user(school, prefix + "-prof", demoPassword, teacherName, Role.TEACHER);
         AppUser accountant = user(school, prefix + "-compta", demoPassword, accountantName, Role.ACCOUNTANT);
