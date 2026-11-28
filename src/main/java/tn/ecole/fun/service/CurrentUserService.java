@@ -47,8 +47,8 @@ public class CurrentUserService {
     public List<Student> visibleStudents() {
         AppUser u = get();
         return switch (u.getRole()) {
-            case PARENT -> students.findByParentAndDeletedFalse(u);
-            case STUDENT -> students.findByUserAndDeletedFalse(u);
+            case PARENT -> students.findByParentAndSchoolAndDeletedFalse(u, school());
+            case STUDENT -> students.findByUserAndSchoolAndDeletedFalse(u, school());
             case SUPER_ADMIN -> List.of();
             default -> students.findBySchoolAndDeletedFalseOrderByLastNameAscFirstNameAsc(school());
         };

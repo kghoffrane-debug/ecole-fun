@@ -31,7 +31,7 @@ public class GlobalModel {
             model.addAttribute("me", u);
             model.addAttribute("school", u.getSchool());
             model.addAttribute("unread", messages
-                    .countByRecipientAndDraftFalseAndHiddenByRecipientFalseAndReadByRecipientFalse(u));
+                    .countUnreadByRecipientAndSchool(u, u.getSchool()));
         });
     }
 }

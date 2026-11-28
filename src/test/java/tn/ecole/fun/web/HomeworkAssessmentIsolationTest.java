@@ -49,8 +49,11 @@ class HomeworkAssessmentIsolationTest {
     @Autowired private SchoolClassRepository classes;
     @Autowired private SubjectRepository subjects;
     @Autowired private AppUserRepository users;
+    @Autowired private StudentRepository students;
     @Autowired private HomeworkRepository homeworks;
     @Autowired private AssessmentRepository assessments;
+    @Autowired private PaymentRepository payments;
+    @Autowired private MessageRepository messages;
     @Autowired private GradeRepository grades;
     @Autowired private HomeworkService homeworkService;
     @Autowired private AssessmentService assessmentService;
@@ -161,6 +164,53 @@ class HomeworkAssessmentIsolationTest {
                 .andExpect(status().isNotFound());
         mockMvc.perform(get("/homework/{id}", homeworkA.getId()).with(user("oliviers-directeur").roles("ADMIN")))
                 .andExpect(status().isNotFound());
+    }
+
+    @Test
+    void teacherCannotOpenReceiptForStudentInOwnSchool() throws Exception {
+        Payment payment = payments.findBySchoolAndDeletedFalseOrderByPaidAtDescIdDesc(schoolA).stream()
+                .findFirst().orElseThrow();
+
+        mockMvc.perform(get("/payments/{id}/receipt", payment.getId())
+                        .with(user("palmiers-prof").roles("TEACHER")))
+                .andExpect(status().isForbidden());
+    }
+
+    @Test
+    void parentAndStudentDoNotSeeForeignSchoolStudentsThroughInconsistentLinks() throws Exception {
+        AppUser parentA = users.findByUsernameAndDeletedFalse("palmiers-parent").orElseThrow();
+        AppUser studentA = users.findByUsernameAndDeletedFalse("palmiers-eleve").orElseThrow();
+        students.save(createStudent(schoolB, "ParentLinkIsolationMarker", parentA, null));
+        students.save(createStudent(schoolB, "StudentLinkIsolationMarker", null, studentA));
+
+        String parentDashboard = mockMvc.perform(get("/").with(user(parentA.getUsername()).roles("PARENT")))
+                .andExpect(status().isOk()).andReturn().getResponse().getContentAsString();
+        String studentDashboard = mockMvc.perform(get("/").with(user(studentA.getUsername()).roles("STUDENT")))
+                .andExpect(status().isOk()).andReturn().getResponse().getContentAsString();
+
+        assertThat(parentDashboard).doesNotContain("ParentLinkIsolationMarker");
+        assertThat(studentDashboard).doesNotContain("StudentLinkIsolationMarker");
+    }
+
+    @Test
+    void inboxSentAndDraftListsExcludeMessagesWithInconsistentSchoolRelations() throws Exception {
+        AppUser parentA = users.findByUsernameAndDeletedFalse("palmiers-parent").orElseThrow();
+        AppUser teacherB = users.findByUsernameAndDeletedFalse("oliviers-prof").orElseThrow();
+
+        messages.save(createMessage(schoolA, teacherB, parentA, false, "InboxSchoolIsolationMarker"));
+        messages.save(createMessage(schoolA, parentA, teacherB, false, "SentSchoolIsolationMarker"));
+        messages.save(createMessage(schoolB, parentA, teacherA, true, "DraftSchoolIsolationMarker"));
+
+        String inbox = mockMvc.perform(get("/messages").with(user(parentA.getUsername()).roles("PARENT")))
+                .andExpect(status().isOk()).andReturn().getResponse().getContentAsString();
+        String sent = mockMvc.perform(get("/messages/sent").with(user(parentA.getUsername()).roles("PARENT")))
+                .andExpect(status().isOk()).andReturn().getResponse().getContentAsString();
+        String drafts = mockMvc.perform(get("/messages/drafts").with(user(parentA.getUsername()).roles("PARENT")))
+                .andExpect(status().isOk()).andReturn().getResponse().getContentAsString();
+
+        assertThat(inbox).doesNotContain("InboxSchoolIsolationMarker");
+        assertThat(sent).doesNotContain("SentSchoolIsolationMarker");
+        assertThat(drafts).doesNotContain("DraftSchoolIsolationMarker");
     }
 
     @Test
@@ -462,6 +512,29 @@ class HomeworkAssessmentIsolationTest {
         teacher.setFullName(username);
         teacher.setRole(Role.TEACHER);
         return users.save(teacher);
+    }
+
+    private Student createStudent(School school, String firstName, AppUser parent, AppUser user) {
+        Student student = new Student();
+        student.setSchool(school);
+        student.setFirstName(firstName);
+        student.setLastName("Isolation Test");
+        student.setParent(parent);
+        student.setUser(user);
+        return student;
+    }
+
+    private Message createMessage(School school, AppUser sender, AppUser recipient,
+                                  boolean draft, String subject) {
+        Message message = new Message();
+        message.setSchool(school);
+        message.setSender(sender);
+        message.setRecipient(recipient);
+        message.setSubject(subject);
+        message.setBody(subject);
+        message.setDraft(draft);
+        message.setSentAt(draft ? null : LocalDateTime.now());
+        return message;
     }
 
     private Subject createSubject(School school, AppUser teacher, String name) {

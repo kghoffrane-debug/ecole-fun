@@ -39,21 +39,21 @@ public class MessageController {
     public String inbox(Model m) {
         AppUser me = cu.get();
         m.addAttribute("tab", "inbox");
-        m.addAttribute("messages", repo.findByRecipientAndDraftFalseAndHiddenByRecipientFalseOrderBySentAtDesc(me));
+        m.addAttribute("messages", repo.findInboxByRecipientAndSchool(me, cu.school()));
         return "messages/box";
     }
 
     @GetMapping("/sent")
     public String sent(Model m) {
         m.addAttribute("tab", "sent");
-        m.addAttribute("messages", repo.findBySenderAndDraftFalseOrderBySentAtDesc(cu.get()));
+        m.addAttribute("messages", repo.findSentBySenderAndSchool(cu.get(), cu.school()));
         return "messages/box";
     }
 
     @GetMapping("/drafts")
     public String drafts(Model m) {
         m.addAttribute("tab", "drafts");
-        m.addAttribute("messages", repo.findBySenderAndDraftTrueOrderByIdDesc(cu.get()));
+        m.addAttribute("messages", repo.findDraftsBySenderAndSchool(cu.get(), cu.school()));
         return "messages/box";
     }
 

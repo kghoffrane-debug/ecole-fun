@@ -128,6 +128,7 @@ public class PaymentController {
     }
 
     @GetMapping("/{id}/receipt")
+    @PreAuthorize("hasAnyRole('ADMIN','ACCOUNTANT','PARENT','STUDENT')")
     public String receipt(@PathVariable Long id, Model m) {
         Payment p = payments.findByIdAndSchoolAndDeletedFalse(id, cu.school()).orElseThrow(Http::notFound);
         if (!cu.canSee(p.getStudent())) throw new ResponseStatusException(HttpStatus.FORBIDDEN);

@@ -16,9 +16,9 @@ public interface StudentRepository extends JpaRepository<Student, Long> {
 
     long countBySchoolAndDeletedFalse(School school);
 
-    List<Student> findByParentAndDeletedFalse(AppUser parent);
+    List<Student> findByParentAndSchoolAndDeletedFalse(AppUser parent, School school);
 
-    List<Student> findByUserAndDeletedFalse(AppUser user);
+    List<Student> findByUserAndSchoolAndDeletedFalse(AppUser user, School school);
 
     long countBySchoolClassAndDeletedFalse(SchoolClass schoolClass);
 

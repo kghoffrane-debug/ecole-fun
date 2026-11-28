@@ -28,6 +28,8 @@ public class SecurityConfig {
                     .hasAnyRole("ADMIN", "TEACHER")
                 .requestMatchers("/homework/**", "/assessments/**", "/calendar", "/calendar/**")
                     .hasAnyRole("ADMIN", "TEACHER", "STUDENT", "PARENT")
+                .requestMatchers(HttpMethod.GET, "/payments/*/receipt")
+                    .hasAnyRole("ADMIN", "ACCOUNTANT", "PARENT", "STUDENT")
                 // Les données d'une école ne sont jamais accessibles au propriétaire ni sans école.
                 .requestMatchers("/students/**", "/classes/**", "/subjects/**", "/grades/**",
                         "/payments/**", "/messages/**", "/users/**")
