@@ -6,12 +6,12 @@
 <main class="wrap">
   <div th:replace="~{fragments :: flash}"></div>
   <h1>👥 Les comptes</h1>
-  <p class="muted">Enseignants, parents, élèves, comptables : tous les accès à l'application.</p>
+  <p class="muted">Enseignants, parents, élèves, comptables : les autres accès à l'application.</p>
   <p><a class="btn sun" th:href="@{/users/new}">➕ Nouveau compte</a></p>
 
   <table>
     <thead><tr><th>Nom</th><th>Identifiant</th><th>Rôle</th><th>E-mail</th><th></th></tr></thead>
-    <tbody>
+    <tbody th:if="${!#lists.isEmpty(users)}">
     <tr th:each="u : ${users}">
       <td><b th:text="${u.fullName}">Nom</b></td>
       <td th:text="${u.username}">login</td>
@@ -27,6 +27,9 @@
         </div>
       </td>
     </tr>
+    </tbody>
+    <tbody th:if="${#lists.isEmpty(users)}">
+    <tr><td colspan="5">Aucun autre compte dans cette école.</td></tr>
     </tbody>
   </table>
 </main>

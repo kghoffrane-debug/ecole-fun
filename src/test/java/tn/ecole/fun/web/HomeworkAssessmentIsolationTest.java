@@ -107,6 +107,37 @@ class HomeworkAssessmentIsolationTest {
     }
 
     @Test
+    void connectedAdminIsExcludedFromUserListAndCannotEditOrDeleteOwnAccount() throws Exception {
+        AppUser director = users.findByUsernameAndDeletedFalse("palmiers-directeur").orElseThrow();
+
+        String accountsPage = mockMvc.perform(get("/users").with(user(director.getUsername()).roles("ADMIN")))
+                .andExpect(status().isOk())
+                .andReturn().getResponse().getContentAsString();
+        assertThat(accountsPage).doesNotContain(director.getUsername());
+        assertThat(accountsPage).contains("palmiers-prof");
+
+        mockMvc.perform(get("/users/{id}/edit", director.getId())
+                        .with(user(director.getUsername()).roles("ADMIN")))
+                .andExpect(status().isNotFound());
+        mockMvc.perform(post("/users/save")
+                        .with(user(director.getUsername()).roles("ADMIN"))
+                        .with(csrf())
+                        .param("id", director.getId().toString())
+                        .param("username", director.getUsername())
+                        .param("fullName", "Nom modifié")
+                        .param("role", "ADMIN"))
+                .andExpect(status().isNotFound());
+        mockMvc.perform(post("/users/{id}/delete", director.getId())
+                        .with(user(director.getUsername()).roles("ADMIN"))
+                        .with(csrf()))
+                .andExpect(status().isNotFound());
+
+        AppUser unchangedDirector = users.findByUsernameAndDeletedFalse(director.getUsername()).orElseThrow();
+        assertThat(unchangedDirector.getFullName()).isEqualTo("Directeur - " + DataLoader.SCHOOL_A);
+        assertThat(unchangedDirector.isDeleted()).isFalse();
+    }
+
+    @Test
     void teachersCannotPublishForAnotherTeachersSubjectInEitherSchool() throws Exception {
         assertTeacherCannotUseSubject("palmiers-prof", classA, subjectNotTaughtByTeacherA);
         assertTeacherCannotUseSubject("oliviers-prof", classB, subjectNotTaughtByTeacherB);

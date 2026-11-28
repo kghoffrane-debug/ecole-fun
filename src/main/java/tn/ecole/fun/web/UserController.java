@@ -47,7 +47,10 @@ public class UserController {
 
     @GetMapping
     public String list(Model m) {
-        m.addAttribute("users", users.findBySchoolAndDeletedFalseOrderByFullNameAsc(cu.school()));
+        Long currentUserId = cu.get().getId();
+        m.addAttribute("users", users.findBySchoolAndDeletedFalseOrderByFullNameAsc(cu.school()).stream()
+                .filter(user -> !user.getId().equals(currentUserId))
+                .toList());
         return "users/list";
     }
 
@@ -62,6 +65,7 @@ public class UserController {
     @GetMapping("/{id}/edit")
     public String edit(@PathVariable Long id, Model m) {
         AppUser user = users.findByIdAndSchoolAndDeletedFalse(id, cu.school()).orElseThrow(Http::notFound);
+        rejectOwnAccount(user);
         m.addAttribute("u", user);
         m.addAttribute("roles", assignableRoles(user));
         return "users/form";
@@ -95,6 +99,7 @@ public class UserController {
             u.setSchool(school); // l'école vient de la session, jamais du formulaire
         } else {
             u = users.findByIdAndSchoolAndDeletedFalse(id, school).orElseThrow(Http::notFound);
+            rejectOwnAccount(u);
             if (role == Role.ADMIN && u.getRole() != Role.ADMIN) {
                 ra.addFlashAttribute("err", "Le rôle Direction ne peut pas être attribué à un autre compte.");
                 return "redirect:/users/" + id + "/edit";
@@ -119,9 +124,8 @@ public class UserController {
     @PostMapping("/{id}/delete")
     public String delete(@PathVariable Long id, RedirectAttributes ra) {
         AppUser u = users.findByIdAndSchoolAndDeletedFalse(id, cu.school()).orElseThrow(Http::notFound);
-        if (u.getId().equals(cu.get().getId())) {
-            ra.addFlashAttribute("err", "Vous ne pouvez pas supprimer votre propre compte.");
-        } else if (students.countByParentAndDeletedFalse(u) > 0) {
+        rejectOwnAccount(u);
+        if (students.countByParentAndDeletedFalse(u) > 0) {
             ra.addFlashAttribute("err", "Impossible : des élèves sont rattachés à ce parent. Réaffectez-les d'abord.");
         } else {
             u.setDeleted(true);
@@ -130,5 +134,11 @@ public class UserController {
             ra.addFlashAttribute("ok", "Compte supprimé.");
         }
         return "redirect:/users";
+    }
+
+    private void rejectOwnAccount(AppUser target) {
+        if (target.getId().equals(cu.get().getId())) {
+            throw Http.notFound();
+        }
     }
 }
