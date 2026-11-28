@@ -2,7 +2,7 @@
 
 Application web Java 21 / Spring Boot 3 (Thymeleaf, Spring Security, JPA) de gestion d'établissements scolaires, avec une interface colorée et ludique. Elle est multi-écoles : plusieurs établissements utilisent la même application et la même base de données, et chacun ne voit que ses propres données.
 
-Projet pratique – Cloud et Big Data. Réalisé par Jamila Kadri.
+Projet pratique – Cloud et Big Data. Réalisé par Ghoffrane Kadri.
 
 Application en ligne : https://ecole-fun-production.up.railway.app
 
