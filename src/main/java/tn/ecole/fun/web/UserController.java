@@ -14,11 +14,8 @@ import tn.ecole.fun.repo.StudentRepository;
 import tn.ecole.fun.service.AuditService;
 import tn.ecole.fun.service.CurrentUserService;
 
-import java.util.ArrayList;
 import java.util.Arrays;
-import java.util.HashMap;
 import java.util.List;
-import java.util.Map;
 
 /** CRUD des comptes de SON école : enseignants, parents, élèves, comptables. */
 @Controller
@@ -55,30 +52,7 @@ public class UserController {
         List<AppUser> schoolUsers = users.findBySchoolAndDeletedFalseOrderByFullNameAsc(school).stream()
                 .filter(user -> !user.getId().equals(currentUserId))
                 .toList();
-        Map<Long, List<String>> childrenByParent = new HashMap<>();
-        Map<Long, List<String>> studentsByAccount = new HashMap<>();
-        for (var student : students.findBySchoolAndDeletedFalseOrderByLastNameAscFirstNameAsc(school)) {
-            if (student.getParent() != null) {
-                childrenByParent.computeIfAbsent(student.getParent().getId(), ignored -> new ArrayList<>())
-                        .add(student.getFullName());
-            }
-            if (student.getUser() != null) {
-                studentsByAccount.computeIfAbsent(student.getUser().getId(), ignored -> new ArrayList<>())
-                        .add(student.getFullName());
-            }
-        }
-        Map<Long, String> linkedTo = new HashMap<>();
-        for (AppUser user : schoolUsers) {
-            List<String> linkedNames = switch (user.getRole()) {
-                case PARENT -> childrenByParent.get(user.getId());
-                case STUDENT -> studentsByAccount.get(user.getId());
-                default -> null;
-            };
-            linkedTo.put(user.getId(), linkedNames == null || linkedNames.isEmpty()
-                    ? "Non lié" : String.join(", ", linkedNames));
-        }
         m.addAttribute("users", schoolUsers);
-        m.addAttribute("linkedTo", linkedTo);
         return "users/list";
     }
 
