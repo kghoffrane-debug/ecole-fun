@@ -1,0 +1,87 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" lang="fr">
+<head th:replace="~{fragments :: head('Décisionnel')}"></head>
+<body>
+<nav th:replace="~{fragments :: nav('bi')}"></nav>
+<main class="wrap bi-home">
+  <section class="hero">
+    <div class="mascot">📊</div>
+    <div>
+      <h1>Décisionnel</h1>
+      <p>Choisissez une vue pour explorer les indicateurs de votre école.</p>
+    </div>
+  </section>
+
+  <section class="bi-cards" aria-label="Vues décisionnelles">
+    <a class="bi-card sun" th:href="@{/bi/general}">
+      <span class="bi-icon">🏫</span>
+      <span class="bi-title">Général</span>
+      <span class="bi-description">Effectifs, classes, niveaux et capacités.</span>
+      <span class="bi-open">Voir les indicateurs →</span>
+    </a>
+    <a class="bi-card mint" th:href="@{/bi/finance}">
+      <span class="bi-icon">💰</span>
+      <span class="bi-title">Financier</span>
+      <span class="bi-description">Frais attendus, paiements et retards.</span>
+      <span class="bi-open">Voir les indicateurs →</span>
+    </a>
+    <a class="bi-card sky" th:href="@{/bi/pedagogie}">
+      <span class="bi-icon">📚</span>
+      <span class="bi-title">Pédagogique</span>
+      <span class="bi-description">Moyennes, réussite et progression.</span>
+      <span class="bi-open">Voir les indicateurs →</span>
+    </a>
+    <a class="bi-card coral" th:href="@{/bi/risques}">
+      <span class="bi-icon">🛟</span>
+      <span class="bi-title">Risques</span>
+      <span class="bi-description">Élèves à accompagner et facteurs de risque.</span>
+      <span class="bi-open">Voir les indicateurs →</span>
+    </a>
+  </section>
+  <p class="strategy-entry">
+    Besoin d’anticiper les prochaines évolutions ?
+    <a class="btn small grape" th:href="@{/bi/strategie}">Ouvrir la stratégie</a>
+  </p>
+</main>
+<style>
+  .bi-home { max-width: 1200px; }
+  .bi-cards {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 22px;
+    margin: 28px 0;
+  }
+  .bi-card {
+    display: flex;
+    min-height: 210px;
+    flex-direction: column;
+    align-items: flex-start;
+    padding: 24px;
+    border: 3px solid var(--ink);
+    border-radius: 24px;
+    color: var(--ink);
+    text-decoration: none;
+    box-shadow: 5px 5px 0 var(--ink);
+    transition: transform .15s ease, box-shadow .15s ease;
+  }
+  .bi-card:hover, .bi-card:focus-visible {
+    transform: translate(-2px, -2px);
+    box-shadow: 7px 7px 0 var(--ink);
+  }
+  .bi-card.sun { background: #fff0b3; }
+  .bi-card.mint { background: #c9f2d1; }
+  .bi-card.sky { background: #cfe6ff; }
+  .bi-card.coral { background: #ffd1d1; }
+  .bi-icon { font-size: 2rem; }
+  .bi-title { margin-top: 10px; font-size: 1.5rem; font-weight: 900; }
+  .bi-description { margin-top: 5px; }
+  .bi-open { margin-top: auto; padding-top: 16px; font-weight: 900; }
+  .strategy-entry { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; }
+  @media (max-width: 640px) {
+    .bi-home { padding-left: 12px; padding-right: 12px; }
+    .bi-cards { grid-template-columns: 1fr; gap: 16px; }
+    .bi-card { min-height: 185px; }
+  }
+</style>
+</body>
+</html>

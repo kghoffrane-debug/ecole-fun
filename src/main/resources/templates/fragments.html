@@ -37,6 +37,8 @@
        th:classappend="${active == 'payments'} ? 'on'" class="c-sun">💰 Paiements</a>
     <a sec:authorize="hasRole('ADMIN')" th:href="@{/users}"
        th:classappend="${active == 'users'} ? 'on'" class="c-coral">👥 Comptes</a>
+    <a sec:authorize="hasRole('ADMIN')" th:href="@{/bi}"
+       th:classappend="${active == 'bi'} ? 'on'" class="c-grape">📊 Décisionnel</a>
     <a sec:authorize="hasRole('SUPER_ADMIN')" th:href="@{/schools}"
        th:classappend="${active == 'schools'} ? 'on'" class="c-grape">🏢 Écoles</a>
     <a sec:authorize="!hasRole('SUPER_ADMIN')" th:href="@{/messages}" th:classappend="${active == 'messages'} ? 'on'" class="c-sky">💌 Messages

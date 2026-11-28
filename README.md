@@ -1,4 +1,4 @@
-# 🦉 École Fun — gestion d'école primaire (mono-école)
+# 🦉 École Fun — gestion d'école primaire multi-écoles
 
 Application web **Java 21 / Spring Boot 3** avec une interface colorée et ludique
 (mascotte, étoiles, badges, confettis). Elle implémente le noyau MVP du cahier des charges.
@@ -13,13 +13,18 @@ mvn spring-boot:run
 
 Puis ouvrir http://localhost:8080 (base H2 locale dans `./data`, jeu de données de démonstration créé au premier lancement).
 
+Le mode démo crée les écoles « Les Palmiers » et « Les Oliviers ». Pour Les Palmiers :
+
 | Rôle | Identifiant | Mot de passe |
 |---|---|---|
-| Direction | `admin` | `admin123` |
-| Enseignant | `enseignant` | `ens123` |
-| Parent | `parent` | `parent123` |
-| Comptable / Secrétariat | `compta` | `compta123` |
-| Élève | `eleve` | `eleve123` |
+| Super administrateur SaaS | `superadmin` | `super123` |
+| Administrateur / Directeur | `palmiers-admin` / `palmiers-directeur` | `Demo2026!` |
+| Enseignant | `palmiers-prof` | `Demo2026!` |
+| Comptable | `palmiers-compta` | `Demo2026!` |
+| Parent | `palmiers-parent` | `Demo2026!` |
+| Élève | `palmiers-eleve` | `Demo2026!` |
+
+Les comptes de l'autre école utilisent le préfixe `oliviers-`. Le mot de passe commun des comptes démo peut être remplacé avec la variable d'environnement `APP_DEMO_PASSWORD`.
 
 Pour repartir de zéro : arrêter l'application et supprimer le dossier `data/`.
 

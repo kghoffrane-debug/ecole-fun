@@ -1,0 +1,125 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" lang="fr">
+<head th:replace="~{fragments :: head('Décisionnel · Risques')}"></head>
+<body>
+<nav th:replace="~{fragments :: nav('bi')}"></nav>
+<main class="wrap bi-page">
+  <section class="hero"><div class="mascot">🛟</div><div><h1>Risques élèves</h1><p>Repérer les élèves qui ont besoin d’un accompagnement.</p></div></section>
+  <nav class="actions bi-links" aria-label="Navigation décisionnelle">
+    <a class="btn small ghost" th:href="@{/bi}">Accueil</a>
+    <a class="btn small sun" th:href="@{/bi/general}">Général</a>
+    <a class="btn small mint" th:href="@{/bi/finance}">Financier</a>
+    <a class="btn small sky" th:href="@{/bi/pedagogie}">Pédagogique</a>
+    <a class="btn small coral" th:href="@{/bi/risques}" aria-current="page">Risques</a>
+    <a class="btn small grape" th:href="@{/bi/strategie}">Stratégie</a>
+  </nav>
+  <section class="grid cols3 bi-stats">
+    <div class="stat sun"><b th:text="${studentRiskCount}">0</b><span>🧒 Élèves évalués</span></div>
+    <div class="stat coral"><b th:text="${highRiskCount}">0</b><span>🔴 Risque élevé</span></div>
+    <div class="stat" style="background:#ffc93c"><b th:text="${mediumRiskCount}">0</b><span>🟠 Risque moyen</span></div>
+    <div class="stat mint"><b th:text="${lowRiskCount}">0</b><span>🟢 Risque faible</span></div>
+  </section>
+  <section class="grid cols2 chart-grid">
+    <article class="card chart-card"><h2>Score moyen par classe</h2>
+      <div class="chart-frame"><canvas id="classRiskChart" hidden></canvas><p id="classRiskEmpty" class="empty-state">Pas encore de données</p></div>
+    </article>
+    <article class="card chart-card"><h2>Répartition des niveaux de risque</h2>
+      <div class="chart-frame"><canvas id="riskChart" hidden></canvas><p id="riskEmpty" class="empty-state">Pas encore de données</p></div>
+    </article>
+    <article class="card chart-card"><h2>Évolution mensuelle des recettes</h2>
+      <div class="chart-frame"><canvas id="revenueChart" hidden></canvas><p id="revenueEmpty" class="empty-state">Pas encore de données</p></div>
+    </article>
+  </section>
+  <section class="card">
+    <h2>Élèves et facteurs de risque</h2>
+    <p>Les scores reposent sur la moyenne, la baisse entre trimestres et les frais impayés.</p>
+    <div class="table-scroll"><table>
+      <thead><tr><th>Élève</th><th>Classe</th><th>Score</th><th>Niveau</th><th>Moyenne</th><th>Reste dû</th><th>Raisons</th></tr></thead>
+      <tbody th:if="${!#lists.isEmpty(risques)}">
+      <tr th:each="row : ${risques}">
+        <td th:text="${row.studentName}">Nom</td>
+        <td th:text="${row.classLabel}">CE1 A</td>
+        <td th:text="${row.score}">0</td>
+        <td><span class="alert-badge"
+                  th:classappend="${row.level == 'ÉLEVÉ' ? ' red' : row.level == 'MOYEN' ? ' orange' : ' green'}"
+                  th:text="${row.level}">FAIBLE</span></td>
+        <td th:text="${row.average == null ? '—' : #numbers.formatDecimal(row.average, 1, 2)}">—</td>
+        <td th:text="${row.outstanding}">0</td>
+        <td>
+          <span th:if="${#lists.isEmpty(row.reasons)}" class="alert-badge green">Aucun signal</span>
+          <span th:each="reason : ${row.reasons}" class="reason-item" th:text="${reason}">Motif</span>
+        </td>
+      </tr>
+      </tbody>
+      <tbody th:if="${#lists.isEmpty(risques)}"><tr><td colspan="7">Pas encore de données</td></tr></tbody>
+    </table></div>
+  </section>
+</main>
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+<script th:inline="javascript">
+  const students = /*[[${risques}]]*/ [];
+  const financeData = /*[[${finance}]]*/ {};
+  function showChart(id, emptyId, labels, config) {
+    const canvas = document.getElementById(id);
+    if (!labels.length || !canvas || typeof Chart === 'undefined') return;
+    document.getElementById(emptyId).hidden = true;
+    canvas.hidden = false;
+    new Chart(canvas, config);
+  }
+  const classScores = new Map();
+  for (const student of students) {
+    const label = student.classLabel || 'Non affecté';
+    const current = classScores.get(label) || { total: 0, count: 0 };
+    current.total += student.score;
+    current.count++;
+    classScores.set(label, current);
+  }
+  const classes = [...classScores.entries()];
+  showChart('classRiskChart', 'classRiskEmpty', classes.map(row => row[0]), {
+    type: 'bar',
+    data: { labels: classes.map(row => row[0]), datasets: [{
+      label: 'Score moyen', data: classes.map(row => row[1].total / row[1].count),
+      backgroundColor: classes.map(row => row[1].total / row[1].count >= 70 ? '#ff6b6b'
+        : row[1].total / row[1].count >= 30 ? '#ffc93c' : '#6bcb77')
+    }] },
+    options: { responsive: true, maintainAspectRatio: false, scales: { y: { min: 0, max: 100 } } }
+  });
+  const riskCounts = [
+    students.filter(student => student.level === 'FAIBLE').length,
+    students.filter(student => student.level === 'MOYEN').length,
+    students.filter(student => student.level === 'ÉLEVÉ').length
+  ];
+  showChart('riskChart', 'riskEmpty', riskCounts.some(value => value > 0) ? ['Faible', 'Moyen', 'Élevé'] : [], {
+    type: 'doughnut',
+    data: { labels: ['Faible', 'Moyen', 'Élevé'], datasets: [{
+      data: riskCounts, backgroundColor: ['#6bcb77', '#ffc93c', '#ff6b6b']
+    }] },
+    options: { responsive: true, maintainAspectRatio: false }
+  });
+  const months = financeData.monthlyRevenue || [];
+  showChart('revenueChart', 'revenueEmpty', months.map(row => row.month), {
+    type: 'line',
+    data: { labels: months.map(row => `${row.month}/${row.year}`), datasets: [{
+      label: 'Recettes de l’école', data: months.map(row => row.amount), borderColor: '#9b5de5',
+      backgroundColor: 'rgba(155,93,229,.2)', fill: true, tension: .25
+    }] },
+    options: { responsive: true, maintainAspectRatio: false }
+  });
+</script>
+<style>
+  .bi-page { max-width: 1200px; }
+  .bi-links, .bi-stats { margin: 22px 0; }
+  .chart-card { min-width: 0; }
+  .chart-frame { position: relative; height: 280px; }
+  .empty-state { display: grid; height: 100%; place-items: center; color: #656779; font-weight: 800; }
+  .empty-state[hidden] { display: none; }
+  .table-scroll { overflow-x: auto; }
+  .alert-badge { display: inline-block; padding: 4px 10px; border-radius: 999px; font-weight: 800; }
+  .alert-badge.red { background: #ff6b6b; color: #fff; }
+  .alert-badge.orange { background: #ffc93c; color: #2b2d42; }
+  .alert-badge.green { background: #6bcb77; color: #2b2d42; }
+  .reason-item { display: block; min-width: 220px; }
+  @media (max-width: 600px) { .chart-frame { height: 240px; } .bi-page { padding-left: 12px; padding-right: 12px; } }
+</style>
+</body>
+</html>

@@ -1,0 +1,133 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" lang="fr">
+<head th:replace="~{fragments :: head('Décisionnel · Général')}"></head>
+<body>
+<nav th:replace="~{fragments :: nav('bi')}"></nav>
+<main class="wrap bi-page">
+  <section class="hero">
+    <div class="mascot">📊</div>
+    <div><h1>Vue générale</h1><p>Les effectifs et la capacité de votre école.</p></div>
+  </section>
+  <nav class="actions bi-links" aria-label="Navigation décisionnelle">
+    <a class="btn small ghost" th:href="@{/bi}">Accueil</a>
+    <a class="btn small sun" th:href="@{/bi/general}" aria-current="page">Général</a>
+    <a class="btn small mint" th:href="@{/bi/finance}">Financier</a>
+    <a class="btn small sky" th:href="@{/bi/pedagogie}">Pédagogique</a>
+    <a class="btn small coral" th:href="@{/bi/risques}">Risques</a>
+    <a class="btn small grape" th:href="@{/bi/strategie}">Stratégie</a>
+  </nav>
+
+  <section class="grid cols3 bi-stats">
+    <div class="stat sun"><b th:text="${general.studentCount}">0</b><span>🧒 Élèves</span></div>
+    <div class="stat mint"><b th:text="${general.teacherCount}">0</b><span>👩‍🏫 Enseignants</span></div>
+    <div class="stat grape"><b th:text="${general.classCount}">0</b><span>🏫 Classes</span></div>
+  </section>
+
+  <section class="grid cols2 chart-grid">
+    <article class="card chart-card">
+      <h2>Effectifs par classe</h2>
+      <div class="chart-frame"><canvas id="classChart" hidden></canvas><p id="classEmpty" class="empty-state">Pas encore de données</p></div>
+    </article>
+    <article class="card chart-card">
+      <h2>Répartition des élèves par niveau</h2>
+      <div class="chart-frame"><canvas id="levelChart" hidden></canvas><p id="levelEmpty" class="empty-state">Pas encore de données</p></div>
+    </article>
+    <article class="card chart-card">
+      <h2>Évolution mensuelle des recettes</h2>
+      <div class="chart-frame"><canvas id="revenueChart" hidden></canvas><p id="revenueEmpty" class="empty-state">Pas encore de données</p></div>
+    </article>
+  </section>
+
+  <section class="card">
+    <h2>Élèves par niveau</h2>
+    <div class="table-scroll">
+      <table>
+        <thead><tr><th>Niveau</th><th>Effectif</th></tr></thead>
+        <tbody th:if="${!#lists.isEmpty(general.studentsByLevel)}">
+        <tr th:each="row : ${general.studentsByLevel}">
+          <td th:text="${row.level}">CE1</td><td th:text="${row.studentCount}">0</td>
+        </tr>
+        </tbody>
+        <tbody th:if="${#lists.isEmpty(general.studentsByLevel)}"><tr><td colspan="2">Pas encore de données</td></tr></tbody>
+      </table>
+    </div>
+    <h2>Effectif et capacité par classe</h2>
+    <div class="table-scroll">
+      <table>
+        <thead><tr><th>Classe</th><th>Effectif</th><th>Capacité</th><th>Occupation</th><th>État</th></tr></thead>
+        <tbody th:if="${!#lists.isEmpty(general.classes)}">
+        <tr th:each="row : ${general.classes}">
+          <td th:text="${row.label}">CE1 A</td>
+          <td th:text="${row.studentCount}">0</td>
+          <td th:text="${row.capacity}">25</td>
+          <td th:text="${#numbers.formatDecimal(row.occupancyPercentage, 1, 1)} + '%'">0 %</td>
+          <td><span class="alert-badge"
+                    th:classappend="${row.alert == 'surchargée' ? ' red' : row.alert == 'sous-remplie' ? ' orange' : ' green'}"
+                    th:text="${row.alert == null ? 'Normale' : row.alert}">Normale</span></td>
+        </tr>
+        </tbody>
+        <tbody th:if="${#lists.isEmpty(general.classes)}"><tr><td colspan="5">Pas encore de données</td></tr></tbody>
+      </table>
+    </div>
+  </section>
+</main>
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+<script th:inline="javascript">
+  const generalData = /*[[${general}]]*/ {};
+  const financeData = /*[[${finance}]]*/ {};
+
+  function showChart(id, emptyId, labels, config) {
+    const canvas = document.getElementById(id);
+    if (!labels.length || !canvas || typeof Chart === 'undefined') return;
+    document.getElementById(emptyId).hidden = true;
+    canvas.hidden = false;
+    new Chart(canvas, config);
+  }
+  const classRows = generalData.classes || [];
+  showChart('classChart', 'classEmpty', classRows.map(row => row.label), {
+    type: 'bar',
+    data: { labels: classRows.map(row => row.label), datasets: [
+      { label: 'Effectif', data: classRows.map(row => row.studentCount), backgroundColor: '#4d96ff' },
+      { label: 'Capacité', data: classRows.map(row => row.capacity), backgroundColor: '#ffc93c' }
+    ] },
+    options: { responsive: true, maintainAspectRatio: false }
+  });
+  const levelRows = generalData.studentsByLevel || [];
+  showChart('levelChart', 'levelEmpty', levelRows.map(row => row.level), {
+    type: 'pie',
+    data: { labels: levelRows.map(row => row.level), datasets: [{
+      data: levelRows.map(row => row.studentCount),
+      backgroundColor: ['#ffc93c', '#ff6b6b', '#4d96ff', '#6bcb77', '#9b5de5']
+    }] },
+    options: { responsive: true, maintainAspectRatio: false }
+  });
+  const months = financeData.monthlyRevenue || [];
+  showChart('revenueChart', 'revenueEmpty', months.map(row => row.month), {
+    type: 'line',
+    data: { labels: months.map(row => `${row.month}/${row.year}`), datasets: [{
+      label: 'Recettes', data: months.map(row => row.amount), borderColor: '#6bcb77',
+      backgroundColor: 'rgba(107,203,119,.25)', fill: true, tension: .25
+    }] },
+    options: { responsive: true, maintainAspectRatio: false }
+  });
+</script>
+<style>
+  .bi-page { max-width: 1200px; }
+  .bi-links, .bi-stats { margin: 22px 0; }
+  .chart-grid { align-items: stretch; }
+  .chart-card { min-width: 0; }
+  .chart-frame { position: relative; height: 280px; }
+  .empty-state { display: grid; height: 100%; place-items: center; color: #656779; font-weight: 800; }
+  .empty-state[hidden] { display: none; }
+  .table-scroll { overflow-x: auto; }
+  .alert-badge { display: inline-block; padding: 4px 10px; border-radius: 999px; font-weight: 800; }
+  .alert-badge.red { background: #ff6b6b; color: #fff; }
+  .alert-badge.orange { background: #ffc93c; color: #2b2d42; }
+  .alert-badge.green { background: #6bcb77; color: #2b2d42; }
+  @media (max-width: 600px) {
+    .chart-frame { height: 240px; }
+    .bi-page { padding-left: 12px; padding-right: 12px; }
+  }
+</style>
+</body>
+</html>

@@ -1,0 +1,126 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" lang="fr">
+<head th:replace="~{fragments :: head('Décisionnel · Finances')}"></head>
+<body>
+<nav th:replace="~{fragments :: nav('bi')}"></nav>
+<main class="wrap bi-page">
+  <section class="hero"><div class="mascot">💰</div><div><h1>Finances</h1><p>Suivi des frais, des encaissements et des soldes.</p></div></section>
+  <nav class="actions bi-links" aria-label="Navigation décisionnelle">
+    <a class="btn small ghost" th:href="@{/bi}">Accueil</a>
+    <a class="btn small sun" th:href="@{/bi/general}">Général</a>
+    <a class="btn small mint" th:href="@{/bi/finance}" aria-current="page">Financier</a>
+    <a class="btn small sky" th:href="@{/bi/pedagogie}">Pédagogique</a>
+    <a class="btn small coral" th:href="@{/bi/risques}">Risques</a>
+    <a class="btn small grape" th:href="@{/bi/strategie}">Stratégie</a>
+  </nav>
+  <section class="grid cols3 bi-stats">
+    <div class="stat sun"><b th:text="${finance.expected}">0</b><span>Montant attendu</span></div>
+    <div class="stat mint"><b th:text="${finance.collected}">0</b><span>Encaissé</span></div>
+    <div class="stat coral"><b th:text="${finance.outstanding}">0</b><span>Reste à payer</span></div>
+    <div class="stat grape"><b th:text="${#numbers.formatDecimal(finance.recoveryRate, 1, 1)} + '%'">0 %</b><span>Taux de recouvrement</span></div>
+  </section>
+  <section class="grid cols2 chart-grid">
+    <article class="card chart-card"><h2>Situation financière par classe</h2>
+      <div class="chart-frame"><canvas id="classFinanceChart" hidden></canvas><p id="classFinanceEmpty" class="empty-state">Pas encore de données</p></div>
+    </article>
+    <article class="card chart-card"><h2>Répartition des frais attendus</h2>
+      <div class="chart-frame"><canvas id="collectionChart" hidden></canvas><p id="collectionEmpty" class="empty-state">Pas encore de données</p></div>
+    </article>
+    <article class="card chart-card"><h2>Évolution mensuelle des recettes</h2>
+      <div class="chart-frame"><canvas id="revenueChart" hidden></canvas><p id="revenueEmpty" class="empty-state">Pas encore de données</p></div>
+    </article>
+  </section>
+  <section class="card">
+    <h2>Détail par classe</h2>
+    <div class="table-scroll"><table>
+      <thead><tr><th>Classe</th><th>Attendu</th><th>Encaissé</th><th>Reste dû</th><th>État</th></tr></thead>
+      <tbody th:if="${!#lists.isEmpty(finance.byClass)}">
+      <tr th:each="row : ${finance.byClass}">
+        <td th:text="${row.label}">CE1 A</td><td th:text="${row.expected}">0</td>
+        <td th:text="${row.collected}">0</td><td th:text="${row.outstanding}">0</td>
+        <td><span class="alert-badge"
+                  th:classappend="${row.outstanding.signum() > 0 ? ' orange' : ' green'}"
+                  th:text="${row.outstanding.signum() > 0 ? 'À suivre' : 'À jour'}">À jour</span></td>
+      </tr>
+      </tbody>
+      <tbody th:if="${#lists.isEmpty(finance.byClass)}"><tr><td colspan="5">Pas encore de données</td></tr></tbody>
+    </table></div>
+    <h2>Recettes mensuelles</h2>
+    <div class="table-scroll"><table>
+      <thead><tr><th>Mois</th><th>Montant encaissé</th></tr></thead>
+      <tbody th:if="${!#lists.isEmpty(finance.monthlyRevenue)}">
+      <tr th:each="row : ${finance.monthlyRevenue}">
+        <td th:text="${row.month} + '/' + ${row.year}">1/2026</td><td th:text="${row.amount}">0</td>
+      </tr>
+      </tbody>
+      <tbody th:if="${#lists.isEmpty(finance.monthlyRevenue)}"><tr><td colspan="2">Pas encore de données</td></tr></tbody>
+    </table></div>
+    <h2>Élèves avec un solde dû</h2>
+    <div class="table-scroll"><table>
+      <thead><tr><th>Élève</th><th>Frais dus</th><th>Payé</th><th>Reste</th><th>Alerte</th></tr></thead>
+      <tbody th:if="${!#lists.isEmpty(finance.overdueStudents)}">
+      <tr th:each="row : ${finance.overdueStudents}">
+        <td th:text="${row.studentName}">Nom</td><td th:text="${row.tuitionDue}">0</td>
+        <td th:text="${row.amountPaid}">0</td><td th:text="${row.outstanding}">0</td>
+        <td><span class="alert-badge orange">En retard</span></td>
+      </tr>
+      </tbody>
+      <tbody th:if="${#lists.isEmpty(finance.overdueStudents)}"><tr><td colspan="5">Pas encore de données</td></tr></tbody>
+    </table></div>
+  </section>
+</main>
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+<script th:inline="javascript">
+  const financeData = /*[[${finance}]]*/ {};
+  function showChart(id, emptyId, labels, config) {
+    const canvas = document.getElementById(id);
+    if (!labels.length || !canvas || typeof Chart === 'undefined') return;
+    document.getElementById(emptyId).hidden = true;
+    canvas.hidden = false;
+    new Chart(canvas, config);
+  }
+  const classes = financeData.byClass || [];
+  showChart('classFinanceChart', 'classFinanceEmpty', classes.map(row => row.label), {
+    type: 'bar',
+    data: { labels: classes.map(row => row.label), datasets: [
+      { label: 'Attendu', data: classes.map(row => row.expected), backgroundColor: '#ffc93c' },
+      { label: 'Encaissé', data: classes.map(row => row.collected), backgroundColor: '#6bcb77' }
+    ] },
+    options: { responsive: true, maintainAspectRatio: false }
+  });
+  const expected = Number(financeData.expected || 0);
+  const outstanding = Number(financeData.outstanding || 0);
+  const covered = Math.max(expected - outstanding, 0);
+  showChart('collectionChart', 'collectionEmpty', expected > 0 ? ['Couvert', 'À recouvrer'] : [], {
+    type: 'doughnut',
+    data: { labels: ['Couvert', 'À recouvrer'], datasets: [{
+      data: [covered, outstanding], backgroundColor: ['#6bcb77', '#ff6b6b']
+    }] },
+    options: { responsive: true, maintainAspectRatio: false }
+  });
+  const months = financeData.monthlyRevenue || [];
+  showChart('revenueChart', 'revenueEmpty', months.map(row => row.month), {
+    type: 'line',
+    data: { labels: months.map(row => `${row.month}/${row.year}`), datasets: [{
+      label: 'Recettes', data: months.map(row => row.amount), borderColor: '#4d96ff',
+      backgroundColor: 'rgba(77,150,255,.2)', fill: true, tension: .25
+    }] },
+    options: { responsive: true, maintainAspectRatio: false }
+  });
+</script>
+<style>
+  .bi-page { max-width: 1200px; }
+  .bi-links, .bi-stats { margin: 22px 0; }
+  .chart-card { min-width: 0; }
+  .chart-frame { position: relative; height: 280px; }
+  .empty-state { display: grid; height: 100%; place-items: center; color: #656779; font-weight: 800; }
+  .empty-state[hidden] { display: none; }
+  .table-scroll { overflow-x: auto; }
+  .alert-badge { display: inline-block; padding: 4px 10px; border-radius: 999px; font-weight: 800; }
+  .alert-badge.red { background: #ff6b6b; color: #fff; }
+  .alert-badge.orange { background: #ffc93c; color: #2b2d42; }
+  .alert-badge.green { background: #6bcb77; color: #2b2d42; }
+  @media (max-width: 600px) { .chart-frame { height: 240px; } .bi-page { padding-left: 12px; padding-right: 12px; } }
+</style>
+</body>
+</html>

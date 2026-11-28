@@ -65,8 +65,8 @@ class HomeworkAssessmentIsolationTest {
     void setUp() {
         schoolA = schools.findFirstByName(DataLoader.SCHOOL_A).orElseThrow();
         schoolB = schools.findFirstByName(DataLoader.SCHOOL_B).orElseThrow();
-        teacherA = users.findByUsernameAndDeletedFalse("enseignant").orElseThrow();
-        teacherB = users.findByUsernameAndDeletedFalse("enseignant-b").orElseThrow();
+        teacherA = users.findByUsernameAndDeletedFalse("palmiers-prof").orElseThrow();
+        teacherB = users.findByUsernameAndDeletedFalse("oliviers-prof").orElseThrow();
         classA = findClass(schoolA, "CE1");
         classB = findClass(schoolB, "CE1");
         classAWithoutParent = findClass(schoolA, "CE2");
@@ -91,16 +91,16 @@ class HomeworkAssessmentIsolationTest {
 
     @Test
     void studentsSeeOnlyTheirOwnSchoolInBothDirections() throws Exception {
-        String homeworkAHtml = mockMvc.perform(get("/homework").with(user("eleve").roles("STUDENT")))
+        String homeworkAHtml = mockMvc.perform(get("/homework").with(user("palmiers-eleve").roles("STUDENT")))
                 .andExpect(status().isOk()).andReturn().getResponse().getContentAsString();
-        String assessmentsAHtml = mockMvc.perform(get("/assessments").with(user("eleve").roles("STUDENT")))
+        String assessmentsAHtml = mockMvc.perform(get("/assessments").with(user("palmiers-eleve").roles("STUDENT")))
                 .andExpect(status().isOk()).andReturn().getResponse().getContentAsString();
         assertThat(homeworkAHtml).contains("A-Devoir 1").doesNotContain("B-Devoir 1");
         assertThat(assessmentsAHtml).contains("A-Contrôle 1").doesNotContain("B-Contrôle 1");
 
-        String homeworkBHtml = mockMvc.perform(get("/homework").with(user("eleve-b").roles("STUDENT")))
+        String homeworkBHtml = mockMvc.perform(get("/homework").with(user("oliviers-eleve").roles("STUDENT")))
                 .andExpect(status().isOk()).andReturn().getResponse().getContentAsString();
-        String assessmentsBHtml = mockMvc.perform(get("/assessments").with(user("eleve-b").roles("STUDENT")))
+        String assessmentsBHtml = mockMvc.perform(get("/assessments").with(user("oliviers-eleve").roles("STUDENT")))
                 .andExpect(status().isOk()).andReturn().getResponse().getContentAsString();
         assertThat(homeworkBHtml).contains("B-Devoir 1").doesNotContain("A-Devoir 1");
         assertThat(assessmentsBHtml).contains("B-Contrôle 1").doesNotContain("A-Contrôle 1");
@@ -108,37 +108,37 @@ class HomeworkAssessmentIsolationTest {
 
     @Test
     void teachersCannotPublishForAnotherTeachersSubjectInEitherSchool() throws Exception {
-        assertTeacherCannotUseSubject("enseignant", classA, subjectNotTaughtByTeacherA);
-        assertTeacherCannotUseSubject("enseignant-b", classB, subjectNotTaughtByTeacherB);
+        assertTeacherCannotUseSubject("palmiers-prof", classA, subjectNotTaughtByTeacherA);
+        assertTeacherCannotUseSubject("oliviers-prof", classB, subjectNotTaughtByTeacherB);
     }
 
     @Test
     void openingAnotherSchoolsHomeworkReturnsNotFoundInBothDirections() throws Exception {
-        mockMvc.perform(get("/homework/{id}", homeworkB.getId()).with(user("admin").roles("ADMIN")))
+        mockMvc.perform(get("/homework/{id}", homeworkB.getId()).with(user("palmiers-admin").roles("ADMIN")))
                 .andExpect(status().isNotFound());
-        mockMvc.perform(get("/homework/{id}", homeworkA.getId()).with(user("admin-b").roles("ADMIN")))
+        mockMvc.perform(get("/homework/{id}", homeworkA.getId()).with(user("oliviers-admin").roles("ADMIN")))
                 .andExpect(status().isNotFound());
     }
 
     @Test
     void foreignSchoolIdInPostDoesNotChangeTheOwningSchoolInEitherDirection() throws Exception {
-        createWithForeignSchoolId("admin", schoolA, schoolB, classA, subjectA, teacherA, "A-POST-school-spoof");
-        createWithForeignSchoolId("admin-b", schoolB, schoolA, classB, subjectB, teacherB, "B-POST-school-spoof");
+        createWithForeignSchoolId("palmiers-admin", schoolA, schoolB, classA, subjectA, teacherA, "A-POST-school-spoof");
+        createWithForeignSchoolId("oliviers-admin", schoolB, schoolA, classB, subjectB, teacherB, "B-POST-school-spoof");
     }
 
     @Test
     void parentsSeeOnlyHomeworkAndAssessmentsForTheirChildrenClassesInBothDirections() throws Exception {
-        String homeworkAHtml = mockMvc.perform(get("/homework").with(user("parent").roles("PARENT")))
+        String homeworkAHtml = mockMvc.perform(get("/homework").with(user("palmiers-parent").roles("PARENT")))
                 .andExpect(status().isOk()).andReturn().getResponse().getContentAsString();
-        String assessmentsAHtml = mockMvc.perform(get("/assessments").with(user("parent").roles("PARENT")))
+        String assessmentsAHtml = mockMvc.perform(get("/assessments").with(user("palmiers-parent").roles("PARENT")))
                 .andExpect(status().isOk()).andReturn().getResponse().getContentAsString();
         assertThat(homeworkAHtml).contains("A-Devoir 1").doesNotContain("A-Devoir classe non enfant", "B-Devoir 1");
         assertThat(assessmentsAHtml).contains("A-Contrôle 1")
                 .doesNotContain("A-Contrôle classe non enfant", "B-Contrôle 1");
 
-        String homeworkBHtml = mockMvc.perform(get("/homework").with(user("parent-b").roles("PARENT")))
+        String homeworkBHtml = mockMvc.perform(get("/homework").with(user("oliviers-parent").roles("PARENT")))
                 .andExpect(status().isOk()).andReturn().getResponse().getContentAsString();
-        String assessmentsBHtml = mockMvc.perform(get("/assessments").with(user("parent-b").roles("PARENT")))
+        String assessmentsBHtml = mockMvc.perform(get("/assessments").with(user("oliviers-parent").roles("PARENT")))
                 .andExpect(status().isOk()).andReturn().getResponse().getContentAsString();
         assertThat(homeworkBHtml).contains("B-Devoir 1").doesNotContain("B-Devoir classe non enfant", "A-Devoir 1");
         assertThat(assessmentsBHtml).contains("B-Contrôle 1")

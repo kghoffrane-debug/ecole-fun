@@ -116,9 +116,11 @@ a { color: var(--sky); font-weight: 700; }
 .btn.small { padding: 3px 12px; font-size: .9rem; box-shadow: 3px 3px 0 var(--ink); }
 .btn.sky { background: var(--sky); color: #fff; }
 .btn.sun { background: var(--sun); }
+.btn.mint { background: var(--mint); }
 .btn.coral { background: var(--coral); color: #fff; }
 .btn.grape { background: var(--grape); color: #fff; }
 .btn.ghost { background: #fff; }
+.bi-links .btn[aria-current="page"] { outline: 3px dashed var(--ink); outline-offset: 2px; }
 .inline { display: inline; margin: 0; }
 .actions { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
 

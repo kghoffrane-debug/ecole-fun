@@ -20,6 +20,7 @@ public class SecurityConfig {
                 .requestMatchers("/css/**", "/js/**", "/img/**", "/login", "/manifest.json", "/sw.js").permitAll()
                 // Le propriétaire du SaaS gère les écoles, et seulement cela.
                 .requestMatchers("/schools/**").hasRole("SUPER_ADMIN")
+                .requestMatchers("/bi", "/bi/**").hasRole("ADMIN")
                 .requestMatchers(HttpMethod.GET, "/homework/new", "/homework/*/edit",
                         "/assessments/new", "/assessments/*/edit")
                     .hasAnyRole("ADMIN", "TEACHER")
