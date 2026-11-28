@@ -37,14 +37,14 @@
                   th:selected="${s.schoolClass != null and s.schoolClass.id == c.id}">CE1 A</option>
         </select>
       </label>
-      <label>Parent / tuteur (compte)
+      <label>Parent
         <select name="parentId">
           <option value="">— Aucun —</option>
           <option th:each="p : ${parents}" th:value="${p.id}" th:text="${p.fullName}"
                   th:selected="${s.parent != null and s.parent.id == p.id}">Parent</option>
         </select>
       </label>
-      <label>Compte de connexion de l'élève (optionnel)
+      <label>Compte de connexion de l'élève
         <select name="userId">
           <option value="">— Aucun —</option>
           <option th:each="u : ${pupils}" th:value="${u.id}" th:text="${u.fullName}"

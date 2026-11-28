@@ -10,12 +10,13 @@
   <p><a class="btn sun" th:href="@{/users/new}">➕ Nouveau compte</a></p>
 
   <table>
-    <thead><tr><th>Nom</th><th>Identifiant</th><th>Rôle</th><th>E-mail</th><th></th></tr></thead>
+    <thead><tr><th>Nom</th><th>Identifiant</th><th>Rôle</th><th>Lié à</th><th>E-mail</th><th></th></tr></thead>
     <tbody th:if="${!#lists.isEmpty(users)}">
     <tr th:each="u : ${users}">
       <td><b th:text="${u.fullName}">Nom</b></td>
       <td th:text="${u.username}">login</td>
       <td th:text="${u.role.label}">Parent</td>
+      <td th:text="${linkedTo[u.id]}">Non lié</td>
       <td th:text="${u.email != null} ? ${u.email} : '—'">—</td>
       <td>
         <div class="actions">
@@ -29,7 +30,7 @@
     </tr>
     </tbody>
     <tbody th:if="${#lists.isEmpty(users)}">
-    <tr><td colspan="5">Aucun autre compte dans cette école.</td></tr>
+    <tr><td colspan="6">Aucun autre compte dans cette école.</td></tr>
     </tbody>
   </table>
 </main>

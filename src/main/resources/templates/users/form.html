@@ -24,6 +24,9 @@
           <option th:each="r : ${roles}" th:value="${r}" th:text="${r.label}" th:selected="${r == u.role}">Parent</option>
         </select>
       </label>
+      <div id="student-link-note" class="card" style="margin:0" th:if="${u.id == null}">
+        <p class="muted" style="margin:0">Après la création, associez ce compte à un élève dans le menu Élèves.</p>
+      </div>
       <label th:text="${u.id == null} ? 'Mot de passe (6 caractères min.)' : 'Nouveau mot de passe (laisser vide pour ne pas changer)'">
         Mot de passe
       </label>
@@ -35,6 +38,15 @@
     </form>
   </div>
 </main>
+<script th:if="${u.id == null}">
+  const roleSelect = document.querySelector('select[name="role"]');
+  const studentLinkNote = document.getElementById('student-link-note');
+  const updateStudentLinkNote = () => {
+    studentLinkNote.hidden = !['PARENT', 'STUDENT'].includes(roleSelect.value);
+  };
+  roleSelect.addEventListener('change', updateStudentLinkNote);
+  updateStudentLinkNote();
+</script>
 <script th:src="@{/js/fun.js}"></script>
 </body>
 </html>

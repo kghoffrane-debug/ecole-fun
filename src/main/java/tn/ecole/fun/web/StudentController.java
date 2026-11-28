@@ -26,6 +26,9 @@ import tn.ecole.fun.service.PaymentService;
 import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.util.List;
+import java.util.Objects;
+import java.util.Set;
+import java.util.stream.Collectors;
 
 @Controller
 @RequestMapping("/students")
@@ -94,7 +97,14 @@ public class StudentController {
         m.addAttribute("avatars", AVATARS);
         m.addAttribute("classes", classes.findBySchoolAndDeletedFalseOrderByLevelAscSectionAsc(school));
         m.addAttribute("parents", users.findBySchoolAndRoleAndDeletedFalseOrderByFullNameAsc(school, Role.PARENT));
-        m.addAttribute("pupils", users.findBySchoolAndRoleAndDeletedFalseOrderByFullNameAsc(school, Role.STUDENT));
+        Set<Long> linkedPupilIds = students.findBySchoolAndDeletedFalseOrderByLastNameAscFirstNameAsc(school).stream()
+                .filter(linked -> !Objects.equals(linked.getId(), s.getId()))
+                .map(Student::getUser)
+                .filter(Objects::nonNull)
+                .map(AppUser::getId)
+                .collect(Collectors.toSet());
+        m.addAttribute("pupils", users.findBySchoolAndRoleAndDeletedFalseOrderByFullNameAsc(school, Role.STUDENT)
+                .stream().filter(pupil -> !linkedPupilIds.contains(pupil.getId())).toList());
         return "students/form";
     }
 
@@ -129,6 +139,12 @@ public class StudentController {
         AppUser login = userId == null ? null
                 : users.findByIdAndSchoolAndDeletedFalse(userId, school)
                         .filter(u -> u.getRole() == Role.STUDENT).orElseThrow(Http::notFound);
+        Long currentStudentId = s.getId();
+        if (login != null && students.findByUserAndSchoolAndDeletedFalse(login, school).stream()
+                .anyMatch(linked -> !Objects.equals(linked.getId(), currentStudentId))) {
+            ra.addFlashAttribute("err", "Ce compte élève est déjà lié à une autre fiche.");
+            return id == null ? "redirect:/students/new" : "redirect:/students/" + id + "/edit";
+        }
 
         boolean changesClass = c != null
                 && (s.getSchoolClass() == null || !s.getSchoolClass().getId().equals(c.getId()));

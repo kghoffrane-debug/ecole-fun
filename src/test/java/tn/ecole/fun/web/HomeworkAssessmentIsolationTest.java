@@ -10,6 +10,7 @@ import org.springframework.security.authentication.UsernamePasswordAuthenticatio
 import org.springframework.security.core.authority.SimpleGrantedAuthority;
 import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.test.web.servlet.MockMvc;
+import org.springframework.test.web.servlet.MvcResult;
 import org.springframework.transaction.annotation.Transactional;
 import tn.ecole.fun.config.DataLoader;
 import tn.ecole.fun.model.*;
@@ -211,6 +212,65 @@ class HomeworkAssessmentIsolationTest {
         assertThat(inbox).doesNotContain("InboxSchoolIsolationMarker");
         assertThat(sent).doesNotContain("SentSchoolIsolationMarker");
         assertThat(drafts).doesNotContain("DraftSchoolIsolationMarker");
+    }
+
+    @Test
+    void schoolAAdminCannotLinkParentFromSchoolBToStudent() throws Exception {
+        AppUser parentB = users.findByUsernameAndDeletedFalse("oliviers-parent").orElseThrow();
+        String studentForm = mockMvc.perform(get("/students/new")
+                        .with(user("palmiers-directeur").roles("ADMIN")))
+                .andExpect(status().isOk()).andReturn().getResponse().getContentAsString();
+        assertThat(studentForm).doesNotContain(parentB.getFullName());
+
+        mockMvc.perform(post("/students/save")
+                        .with(user("palmiers-directeur").roles("ADMIN"))
+                        .with(csrf())
+                        .param("firstName", "CrossSchoolParentLink")
+                        .param("lastName", "Isolation Test")
+                        .param("parentId", parentB.getId().toString())
+                        .param("tuitionDue", "0"))
+                .andExpect(status().isNotFound());
+
+        assertThat(students.findBySchoolAndDeletedFalseOrderByLastNameAscFirstNameAsc(schoolA))
+                .noneMatch(student -> "CrossSchoolParentLink".equals(student.getFirstName()));
+    }
+
+    @Test
+    void studentAccountAlreadyLinkedToAnotherFichaIsHiddenAndRejectedOnSave() throws Exception {
+        AppUser pupilAccount = new AppUser();
+        pupilAccount.setSchool(schoolA);
+        pupilAccount.setUsername("palmiers-linked-student-test");
+        pupilAccount.setPassword("test-password");
+        pupilAccount.setFullName("Compte élève déjà lié");
+        pupilAccount.setRole(Role.STUDENT);
+        pupilAccount = users.save(pupilAccount);
+
+        Student existingStudent = new Student();
+        existingStudent.setSchool(schoolA);
+        existingStudent.setFirstName("Fiche déjà liée");
+        existingStudent.setLastName("Isolation Test");
+        existingStudent.setUser(pupilAccount);
+        students.save(existingStudent);
+
+        String studentForm = mockMvc.perform(get("/students/new")
+                        .with(user("palmiers-directeur").roles("ADMIN")))
+                .andExpect(status().isOk()).andReturn().getResponse().getContentAsString();
+        assertThat(studentForm).doesNotContain(pupilAccount.getFullName());
+
+        MvcResult result = mockMvc.perform(post("/students/save")
+                        .with(user("palmiers-directeur").roles("ADMIN"))
+                        .with(csrf())
+                        .param("firstName", "DuplicateStudentLink")
+                        .param("lastName", "Isolation Test")
+                        .param("userId", pupilAccount.getId().toString())
+                        .param("tuitionDue", "0"))
+                .andExpect(status().is3xxRedirection())
+                .andExpect(redirectedUrl("/students/new"))
+                .andReturn();
+
+        assertThat(result.getFlashMap().get("err").toString()).contains("déjà lié");
+        assertThat(students.findBySchoolAndDeletedFalseOrderByLastNameAscFirstNameAsc(schoolA))
+                .noneMatch(student -> "DuplicateStudentLink".equals(student.getFirstName()));
     }
 
     @Test
