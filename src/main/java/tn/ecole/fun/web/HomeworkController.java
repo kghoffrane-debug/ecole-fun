@@ -1,6 +1,7 @@
 package tn.ecole.fun.web;
 
 import org.springframework.format.annotation.DateTimeFormat;
+import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
 import org.springframework.web.bind.annotation.*;
@@ -46,11 +47,13 @@ public class HomeworkController {
     }
 
     @GetMapping("/new")
+    @PreAuthorize("hasRole('TEACHER')")
     public String create(Model model) {
         return form(model, new Homework());
     }
 
     @GetMapping("/{id}/edit")
+    @PreAuthorize("hasRole('TEACHER')")
     public String edit(@PathVariable Long id, Model model) {
         access.writeContext();
         return form(model, homeworks.findForCurrentUser(id));
@@ -72,6 +75,7 @@ public class HomeworkController {
     }
 
     @PostMapping("/save")
+    @PreAuthorize("hasRole('TEACHER')")
     public String save(@RequestParam(required = false) Long id,
                        @RequestParam Long schoolClassId,
                        @RequestParam Long subjectId,
@@ -89,6 +93,7 @@ public class HomeworkController {
     }
 
     @PostMapping("/{id}/delete")
+    @PreAuthorize("hasRole('TEACHER')")
     public String delete(@PathVariable Long id, RedirectAttributes redirect) {
         homeworks.delete(id);
         redirect.addFlashAttribute("ok", "Devoir supprimé.");

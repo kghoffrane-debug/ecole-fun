@@ -20,7 +20,7 @@
     <p class="msg-body" th:text="${h.instructions != null} ? ${h.instructions} : 'Aucune consigne supplémentaire.'">Consignes</p>
     <div class="actions">
       <a class="btn ghost" th:href="@{/homework}">Retour aux devoirs</a>
-      <a class="btn sky" sec:authorize="hasAnyRole('ADMIN','TEACHER')"
+      <a class="btn sky" sec:authorize="hasRole('TEACHER')"
          th:href="@{/homework/{id}/edit(id=${h.id})}">✏️ Modifier</a>
     </div>
   </div>

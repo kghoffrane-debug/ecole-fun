@@ -6,7 +6,7 @@
 <main class="wrap">
   <div th:replace="~{fragments :: flash}"></div>
   <h1>📚 Devoirs</h1>
-  <p sec:authorize="hasAnyRole('ADMIN','TEACHER')">
+  <p sec:authorize="hasRole('TEACHER')">
     <a class="btn sun" th:href="@{/homework/new}">➕ Nouveau devoir</a>
   </p>
 
@@ -17,9 +17,9 @@
       <td th:text="${h.dueDate != null} ? ${#temporals.format(h.dueDate, 'dd/MM/yyyy')} : '—'">01/01/2026</td>
       <td th:text="${h.schoolClass.label}">CE1 A</td>
       <td th:text="${h.subject.name}">Mathématiques</td>
-      <td><b th:text="${h.title}">Titre</b></td>
+      <td><a th:href="@{/homework/{id}(id=${h.id})}" th:text="${h.title}">Titre</a></td>
       <td th:text="${h.instructions}">Consignes</td>
-      <td sec:authorize="hasAnyRole('ADMIN','TEACHER')">
+      <td sec:authorize="hasRole('TEACHER')">
         <div class="actions">
           <a class="btn small sky" th:href="@{/homework/{id}/edit(id=${h.id})}">✏️</a>
           <form class="inline" method="post" th:action="@{/homework/{id}/delete(id=${h.id})}"
@@ -28,7 +28,7 @@
           </form>
         </div>
       </td>
-      <td sec:authorize="hasAnyRole('STUDENT','PARENT')"></td>
+      <td sec:authorize="!hasRole('TEACHER')"></td>
     </tr>
     <tr th:if="${#lists.isEmpty(homeworks)}"><td colspan="6" class="muted">Aucun devoir pour cette école.</td></tr>
     </tbody>

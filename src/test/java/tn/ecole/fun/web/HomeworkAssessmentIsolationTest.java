@@ -5,11 +5,18 @@ import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
 import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.http.HttpStatus;
+import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
+import org.springframework.security.core.authority.SimpleGrantedAuthority;
+import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.transaction.annotation.Transactional;
 import tn.ecole.fun.config.DataLoader;
 import tn.ecole.fun.model.*;
 import tn.ecole.fun.repo.*;
+import tn.ecole.fun.service.AssessmentService;
+import tn.ecole.fun.service.GradeWriteService;
+import tn.ecole.fun.service.HomeworkService;
 
 import java.time.LocalDate;
 import java.time.LocalDateTime;
@@ -17,6 +24,7 @@ import java.time.LocalTime;
 import java.util.List;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.user;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
@@ -43,6 +51,10 @@ class HomeworkAssessmentIsolationTest {
     @Autowired private AppUserRepository users;
     @Autowired private HomeworkRepository homeworks;
     @Autowired private AssessmentRepository assessments;
+    @Autowired private GradeRepository grades;
+    @Autowired private HomeworkService homeworkService;
+    @Autowired private AssessmentService assessmentService;
+    @Autowired private GradeWriteService gradeWriteService;
 
     private School schoolA;
     private School schoolB;
@@ -153,8 +165,185 @@ class HomeworkAssessmentIsolationTest {
 
     @Test
     void foreignSchoolIdInPostDoesNotChangeTheOwningSchoolInEitherDirection() throws Exception {
-        createWithForeignSchoolId("palmiers-directeur", schoolA, schoolB, classA, subjectA, teacherA, "A-POST-school-spoof");
-        createWithForeignSchoolId("oliviers-directeur", schoolB, schoolA, classB, subjectB, teacherB, "B-POST-school-spoof");
+        createWithForeignSchoolId("palmiers-prof", schoolA, schoolB, classA, subjectA, teacherA, "A-POST-school-spoof");
+        createWithForeignSchoolId("oliviers-prof", schoolB, schoolA, classB, subjectB, teacherB, "B-POST-school-spoof");
+    }
+
+    @Test
+    void adminsCanReadSchoolWorkButCannotWriteThroughRoutesOrServices() throws Exception {
+        Grade grade = grades.findBySchoolAndDeletedFalseOrderByIdDesc(schoolA).get(0);
+
+        mockMvc.perform(get("/homework").with(user("palmiers-directeur").roles("ADMIN")))
+                .andExpect(status().isOk());
+        mockMvc.perform(get("/homework/{id}", homeworkA.getId())
+                        .with(user("palmiers-directeur").roles("ADMIN")))
+                .andExpect(status().isOk());
+        mockMvc.perform(get("/assessments").with(user("palmiers-directeur").roles("ADMIN")))
+                .andExpect(status().isOk());
+        mockMvc.perform(get("/grades").with(user("palmiers-directeur").roles("ADMIN")))
+                .andExpect(status().isOk());
+
+        mockMvc.perform(get("/homework/new").with(user("palmiers-directeur").roles("ADMIN")))
+                .andExpect(status().isForbidden());
+        mockMvc.perform(get("/homework/{id}/edit", homeworkA.getId())
+                        .with(user("palmiers-directeur").roles("ADMIN")))
+                .andExpect(status().isForbidden());
+        mockMvc.perform(post("/homework/save")
+                        .with(user("palmiers-directeur").roles("ADMIN")).with(csrf())
+                        .param("schoolClassId", classA.getId().toString())
+                        .param("subjectId", subjectA.getId().toString())
+                        .param("title", "Admin homework attempt")
+                        .param("dueDate", LocalDate.now().plusDays(4).toString()))
+                .andExpect(status().isForbidden());
+        mockMvc.perform(post("/homework/{id}/delete", homeworkA.getId())
+                        .with(user("palmiers-directeur").roles("ADMIN")).with(csrf()))
+                .andExpect(status().isForbidden());
+
+        mockMvc.perform(get("/assessments/new").with(user("palmiers-directeur").roles("ADMIN")))
+                .andExpect(status().isForbidden());
+        mockMvc.perform(get("/assessments/{id}/edit", assessmentA.getId())
+                        .with(user("palmiers-directeur").roles("ADMIN")))
+                .andExpect(status().isForbidden());
+        mockMvc.perform(post("/assessments/save")
+                        .with(user("palmiers-directeur").roles("ADMIN")).with(csrf())
+                        .param("schoolClassId", classA.getId().toString())
+                        .param("subjectId", subjectA.getId().toString())
+                        .param("type", AssessmentType.CONTROLE.name())
+                        .param("date", LocalDate.now().plusDays(5).toString()))
+                .andExpect(status().isForbidden());
+        mockMvc.perform(post("/assessments/{id}/delete", assessmentA.getId())
+                        .with(user("palmiers-directeur").roles("ADMIN")).with(csrf()))
+                .andExpect(status().isForbidden());
+
+        mockMvc.perform(get("/grades/new").with(user("palmiers-directeur").roles("ADMIN")))
+                .andExpect(status().isForbidden());
+        mockMvc.perform(get("/grades/{id}/edit", grade.getId())
+                        .with(user("palmiers-directeur").roles("ADMIN")))
+                .andExpect(status().isForbidden());
+        mockMvc.perform(post("/grades/save")
+                        .with(user("palmiers-directeur").roles("ADMIN")).with(csrf())
+                        .param("studentId", grade.getStudent().getId().toString())
+                        .param("subjectId", grade.getSubject().getId().toString())
+                        .param("title", "Admin grade attempt")
+                        .param("score", "15"))
+                .andExpect(status().isForbidden());
+        mockMvc.perform(post("/grades/{id}/delete", grade.getId())
+                        .with(user("palmiers-directeur").roles("ADMIN")).with(csrf()))
+                .andExpect(status().isForbidden());
+
+        SecurityContextHolder.getContext().setAuthentication(
+                new UsernamePasswordAuthenticationToken(
+                        "palmiers-directeur", "password",
+                        List.of(new SimpleGrantedAuthority("ROLE_ADMIN"))));
+        try {
+            assertAccessDeniedByService(() ->
+                    homeworkService.create(classA.getId(), subjectA.getId(), "Service admin attempt", null,
+                            LocalDate.now().plusDays(6)));
+            assertAccessDeniedByService(() ->
+                    homeworkService.update(homeworkA.getId(), classA.getId(), subjectA.getId(),
+                            "Service admin update attempt", null, LocalDate.now().plusDays(6)));
+            assertAccessDeniedByService(() -> homeworkService.delete(homeworkA.getId()));
+            assertAccessDeniedByService(() ->
+                    assessmentService.create(classA.getId(), subjectA.getId(), AssessmentType.EXAMEN,
+                            LocalDate.now().plusDays(7), null, null, null));
+            assertAccessDeniedByService(() ->
+                    assessmentService.update(assessmentA.getId(), classA.getId(), subjectA.getId(),
+                            assessmentA.getType(), LocalDate.now().plusDays(7), null, null, null));
+            assertAccessDeniedByService(() -> assessmentService.delete(assessmentA.getId()));
+            assertAccessDeniedByService(() ->
+                    gradeWriteService.save(null, grade.getStudent().getId(), grade.getSubject().getId(),
+                            "Service admin attempt", 15, 1));
+            assertAccessDeniedByService(() ->
+                    gradeWriteService.save(grade.getId(), grade.getStudent().getId(), grade.getSubject().getId(),
+                            "Service admin update attempt", 15, 1));
+            assertAccessDeniedByService(() -> gradeWriteService.delete(grade.getId()));
+        } finally {
+            SecurityContextHolder.clearContext();
+        }
+    }
+
+    @Test
+    void teachersCanCreateUpdateAndDeleteTheirOwnGradesHomeworkAndAssessments() throws Exception {
+        Grade sourceGrade = grades.findBySchoolAndDeletedFalseOrderByIdDesc(schoolA).get(0);
+        String teacher = "palmiers-prof";
+
+        mockMvc.perform(post("/grades/save")
+                        .with(user(teacher).roles("TEACHER")).with(csrf())
+                        .param("studentId", sourceGrade.getStudent().getId().toString())
+                        .param("subjectId", sourceGrade.getSubject().getId().toString())
+                        .param("title", "Teacher grade create")
+                        .param("score", "16")
+                        .param("trimester", "1"))
+                .andExpect(status().is3xxRedirection());
+        Grade createdGrade = grades.findBySchoolAndDeletedFalseOrderByIdDesc(schoolA).stream()
+                .filter(item -> "Teacher grade create".equals(item.getTitle()))
+                .findFirst().orElseThrow();
+        mockMvc.perform(post("/grades/save")
+                        .with(user(teacher).roles("TEACHER")).with(csrf())
+                        .param("id", createdGrade.getId().toString())
+                        .param("studentId", createdGrade.getStudent().getId().toString())
+                        .param("subjectId", createdGrade.getSubject().getId().toString())
+                        .param("title", "Teacher grade update")
+                        .param("score", "17")
+                        .param("trimester", "1"))
+                .andExpect(status().is3xxRedirection());
+
+        mockMvc.perform(post("/homework/save")
+                        .with(user(teacher).roles("TEACHER")).with(csrf())
+                        .param("id", homeworkA.getId().toString())
+                        .param("schoolClassId", classA.getId().toString())
+                        .param("subjectId", subjectA.getId().toString())
+                        .param("title", "Teacher homework update")
+                        .param("dueDate", LocalDate.now().plusDays(8).toString()))
+                .andExpect(status().is3xxRedirection());
+        mockMvc.perform(post("/homework/{id}/delete", homeworkA.getId())
+                        .with(user(teacher).roles("TEACHER")).with(csrf()))
+                .andExpect(status().is3xxRedirection());
+
+        mockMvc.perform(post("/assessments/save")
+                        .with(user(teacher).roles("TEACHER")).with(csrf())
+                        .param("id", assessmentA.getId().toString())
+                        .param("schoolClassId", classA.getId().toString())
+                        .param("subjectId", subjectA.getId().toString())
+                        .param("type", assessmentA.getType().name())
+                        .param("date", LocalDate.now().plusDays(9).toString()))
+                .andExpect(status().is3xxRedirection());
+        mockMvc.perform(post("/assessments/{id}/delete", assessmentA.getId())
+                        .with(user(teacher).roles("TEACHER")).with(csrf()))
+                .andExpect(status().is3xxRedirection());
+
+        mockMvc.perform(post("/grades/{id}/delete", createdGrade.getId())
+                        .with(user(teacher).roles("TEACHER")).with(csrf()))
+                .andExpect(status().is3xxRedirection());
+        assertThat(grades.findBySchoolAndDeletedFalseOrderByIdDesc(schoolA))
+                .noneMatch(item -> item.getId().equals(createdGrade.getId()));
+    }
+
+    @Test
+    void teacherCannotOpenOrChangeAnotherTeachersGrade() throws Exception {
+        Grade sourceGrade = grades.findBySchoolAndDeletedFalseOrderByIdDesc(schoolA).get(0);
+        Grade otherTeacherGrade = new Grade();
+        otherTeacherGrade.setSchool(schoolA);
+        otherTeacherGrade.setStudent(sourceGrade.getStudent());
+        otherTeacherGrade.setSubject(subjectNotTaughtByTeacherA);
+        otherTeacherGrade.setTitle("Other teacher grade");
+        otherTeacherGrade.setScore(12);
+        otherTeacherGrade = grades.save(otherTeacherGrade);
+
+        mockMvc.perform(get("/grades/{id}/edit", otherTeacherGrade.getId())
+                        .with(user("palmiers-prof").roles("TEACHER")))
+                .andExpect(status().isNotFound());
+        mockMvc.perform(post("/grades/save")
+                        .with(user("palmiers-prof").roles("TEACHER")).with(csrf())
+                        .param("id", otherTeacherGrade.getId().toString())
+                        .param("studentId", sourceGrade.getStudent().getId().toString())
+                        .param("subjectId", subjectA.getId().toString())
+                        .param("title", "Unauthorized grade change")
+                        .param("score", "18"))
+                .andExpect(status().isNotFound());
+        mockMvc.perform(post("/grades/{id}/delete", otherTeacherGrade.getId())
+                        .with(user("palmiers-prof").roles("TEACHER")).with(csrf()))
+                .andExpect(status().isNotFound());
     }
 
     @Test
@@ -201,7 +390,7 @@ class HomeworkAssessmentIsolationTest {
                                           SchoolClass schoolClass, Subject subject, AppUser expectedTeacher,
                                           String marker) throws Exception {
         mockMvc.perform(post("/homework/save")
-                        .with(user(username).roles("ADMIN"))
+                        .with(user(username).roles("TEACHER"))
                         .with(csrf())
                         .param("schoolClassId", schoolClass.getId().toString())
                         .param("subjectId", subject.getId().toString())
@@ -217,7 +406,7 @@ class HomeworkAssessmentIsolationTest {
         assertThat(savedHomework.getTeacher().getId()).isEqualTo(expectedTeacher.getId());
 
         mockMvc.perform(post("/assessments/save")
-                        .with(user(username).roles("ADMIN"))
+                        .with(user(username).roles("TEACHER"))
                         .with(csrf())
                         .param("schoolClassId", schoolClass.getId().toString())
                         .param("subjectId", subject.getId().toString())
@@ -233,6 +422,12 @@ class HomeworkAssessmentIsolationTest {
                 .stream().filter(item -> (marker + " assessment").equals(item.getNotes())).findFirst().orElseThrow();
         assertThat(savedAssessment.getSchool().getId()).isEqualTo(ownSchool.getId());
         assertThat(savedAssessment.getTeacher().getId()).isEqualTo(expectedTeacher.getId());
+    }
+
+    private void assertAccessDeniedByService(Runnable operation) {
+        assertThatThrownBy(operation::run)
+                .isInstanceOfSatisfying(org.springframework.web.server.ResponseStatusException.class,
+                        exception -> assertThat(exception.getStatusCode()).isEqualTo(HttpStatus.NOT_FOUND));
     }
 
     private SchoolClass findClass(School school, String level) {

@@ -17,7 +17,7 @@
       <td th:text="${g.title}">Contrôle</td>
       <td th:text="${g.trimester}">1</td>
       <td class="right"><b th:text="${#numbers.formatDecimal(g.score, 1, 'WHITESPACE', 2, 'COMMA')}">15,00</b></td>
-      <td>
+      <td sec:authorize="hasRole('TEACHER')">
         <div class="actions">
           <a class="btn small sky" th:href="@{/grades/{id}/edit(id=${g.id})}">✏️</a>
           <form class="inline" method="post" th:action="@{/grades/{id}/delete(id=${g.id})}"
@@ -26,6 +26,7 @@
           </form>
         </div>
       </td>
+      <td sec:authorize="!hasRole('TEACHER')"></td>
     </tr>
     <tr th:if="${#lists.isEmpty(grades)}"><td colspan="6" class="muted">Aucune note saisie.</td></tr>
     </tbody>

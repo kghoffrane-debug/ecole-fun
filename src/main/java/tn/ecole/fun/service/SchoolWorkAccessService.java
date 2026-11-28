@@ -41,7 +41,7 @@ public class SchoolWorkAccessService {
         AppUser user = currentUsers.get();
         Role role = user.getRole();
         if (role == null || role == Role.ACCOUNTANT || role == Role.SUPER_ADMIN
-                || (write && role != Role.ADMIN && role != Role.TEACHER)) {
+                || (write && role != Role.TEACHER)) {
             throw notFound();
         }
         School school = user.getSchool();
